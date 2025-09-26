@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>График преломления света</title>
+<style>
+ :root{
+  --water: blue;
+  --air: white;
+  --dast: rgb(216, 117, 4);
+  --miror: rgb(28, 28, 28);
+ }
+ body {
+   font-family: Arial, sans-serif;
+   text-align: center;
+   margin: 20px;
+ }
+ svg {
+   border: 1px solid #ccc;
+   background-color: #f9f9f9;
+ }
+ .label {
+   font-size: 14px;
+   fill: #333;
+ }
+ main {
+   display: flex;
+   gap: 20px;
+   flex-wrap: wrap;
+   justify-content: center;
+ }
+ aside {
+   max-width: 250px;
+   text-align: left;
+ }
+ .raysButtons{
+  display: flex;
+  height: 1.4rem;
+  gap: 0.8rem;
+ }
+ .raysButtons > div > button{
+  background-color: transparent;
+ }
+  .raysButtons > p{
+    font-size: 1.4rem;
+    margin-top: 0rem;
+  }
+</style>
+<script type="module">
+  import { createApp, reactive } from 'https://unpkg.com/petite-vue?module';
+  const Law = reactive({
+    angle: 90,
+    count: 0,
+    angleref:0,
+    rays:[],
+    environmentIn: 1.0003,
+    environmentOut: 1.0003,
+    addRays(angleref){
+      console.log(angleref)
+      this.rays.push(Number(angleref)); 
+    },
+    deleteRays(){
+        this.rays.pop();
+    },
+    get raysCount() {
+        return this.rays.length;
+    },
+    entryX(angle) {
+      const limitedAngle = Math.max(0, Math.min(90, angle));
+      return 300 - (limitedAngle / 90) * 300;
+    },
+    entryY(angle) {
+      const limitedAngle = Math.max(0, Math.min(90, angle));
+      return 50 + (limitedAngle / 90) * 150;
+    },
+    exitX(angle) {
+      const limitedAngle = Math.max(0, Math.min(90, angle));
+      return 300 + (limitedAngle / 90) * 300;
+    },
+    getRefractedX(angle) {
+      const limitedAngle = Math.max(0, Math.min(90, angle));
+      if (this.environmentIn === this.environmentOut) {
+        return 300 + (limitedAngle / 90) * 300;
+      }
+      const startX = 300;
+      const startY = 200;
+      const n1 = this.environmentIn;
+      const n2 = this.environmentOut;
+      const angleRad = limitedAngle * Math.PI / 180;
+      const sinThetaIn = Math.sin(angleRad);
+      let sinThetaOut = (n1 / n2) * sinThetaIn;
+      sinThetaOut = Math.min(sinThetaOut, 1);
+      const angleOutRad = Math.asin(sinThetaOut);
+      const length = 200;
+      const endX = startX + Math.cos(angleOutRad) * length;
+      return endX;
+    },
+    getRefractedY(angle){
+      const limitedAngle = Math.max(0, Math.min(90, angle));
+      if (this.environmentIn === this.environmentOut) {
+        return 350 - (limitedAngle / 90) * 150;
+      }
+      const startX = 300;
+      const startY = 200;
+      const n1 = this.environmentIn;
+      const n2 = this.environmentOut;
+      const angleRad = limitedAngle * Math.PI / 180;
+      const sinThetaIn = Math.sin(angleRad);
+      let sinThetaOut = (n1 / n2) * sinThetaIn;
+      sinThetaOut = Math.min(sinThetaOut, 1);
+      const angleOutRad = Math.asin(sinThetaOut);
+      const length = 200;
+      const endY = startY + Math.sin(angleOutRad) * length;
+      return endY;
+    },
+    getColor(env) {
+      if (env === 1.0003) return "#00FFFF";
+      if (env === 1.333) return "#6495ED";
+      if (env === 1.004) return "#ffa500";
+      if (env === 0) return "#444";
+      return "#000";
+    }
+  });
+
+  createApp({
+    Law
+  }).mount();
+</script>
+</head>
+<body>
+<div v-scope="Law">
+ <main>
+   <aside>
+     <form>
+       <label>
+         <h3>Луч входящий градусы</h3>
+      <input type="range" min="0" max="90" step="1" v-model="angle">
+         <div>Значение: {{angle}}</div>
+       </label>
+       <label>
+         <h3>Среда вхождения</h3>
+         <select v-model="environmentIn">
+           <option :value="1.0003">воздух</option>
+           <option :value="1.333">Вода</option>
+           <option :value="1.004">Песок</option>
+           <option :value="0">Зеркало</option>
+         </select>
+       </label>
+       <label>
+         <h3>Среда выхождения</h3>
+         <select v-model="environmentOut">
+           <option :value="1.0003">воздух</option>
+           <option :value="1.333">Вода</option>
+           <option :value="1.004">Песок</option>
+         </select>
+       </label>
+        <label>
+          <h3>отклонение доп луча</h3>
+          <input type="range" min="-90" max="90" step="1" v-model="angleref" />
+          <div>Значение: {{angleref}}</div>
+        </label>
+        <label>
+          <h3>Количество лучей</h3>
+          <div class="raysButtons">
+            <div v-if="raysCount > 0">
+                <button type="button" @click="Law.deleteRays"> - </button>
+            </div>
+            <p>{{ raysCount }}</p>
+            <div v-if="raysCount < 11">
+                <button type="button" @click="Law.addRays(angleref)"> + </button>
+            </div>
+          </div>
+        </label>
+     </form>
+   </aside>
+   <section>
+     <h2>График преломления света</h2>
+      <svg width="600" height="400" viewBox="0 0 600 400">
+        <!--маска-->
+        <defs>
+          <mask id="topMask" maskUnits="userSpaceOnUse">
+            <rect x="-200" y="0" width="1100" height="200" fill="white"/>
+            <rect x="-200" y="200" width="1100" height="200" fill="black"/>
+          </mask>
+        </defs>
+
+        <rect x="-200" y="0" width="1100" height="200" :fill="getColor(environmentIn)" mask="url(#topMask)" />
+
+        <rect x="-200" y="200" width="1100" height="200" :fill="getColor(environmentOut)"/>
+        <!--маска-->
+        <line x1="-200" y1="200" x2="700" y2="200" stroke="#000" stroke-width="2"/>
+        <line x1="300" y1="-200" x2="300" y2="400" stroke="#000" stroke-width="2"/>
+
+        <text x="10" y="190" class="label">Среда 1 ({{environmentIn}})</text>
+        <text x="10" y="220" class="label">Среда 2 ({{environmentOut}})</text>
+
+        <line :x1="entryX(angle)" :y1="entryY(angle)" x2="300" y2="200" stroke="#00f" stroke-width="2"/>
+        <g v-if="environmentIn === 0">
+          <line :x1="exitX(angle)" :y1="entryY(angle)" x2="300" y2="200" stroke="#f00" stroke-width="2"/>
+        </g>
+        <g v-if="environmentIn != 0">
+          <g v-if="environmentOut != 0">
+            <line :x1="getRefractedX(angle)" :y1="getRefractedY(angle)" x2="300" y2="200" stroke="#008000" stroke-width="2" />
+          </g>
+        </g>
+        <text :x="entryX(angle) - 30" :y="entryY(angle)" class="label">Входной луч</text>
+        <g v-if="environmentIn === 0">
+          <text :x="exitX(angle) - 30" :y="entryY(angle)" class="label">отраженный луч</text>
+        </g>
+
+        <g v-for="ray in rays">
+          <line :x1="entryX(Number(angle) + Number(ray))" :y1="entryY(Number(angle) + Number(ray))" x2="300" y2="200" stroke="#00f" stroke-width="2"/>
+          <g v-if="environmentIn === 0">
+            <line :x1="exitX(Number(angle) + Number(ray))" :y1="entryY(Number(angle) + Number(ray))" x2="300" y2="200" stroke="#f00" stroke-width="2"/>
+          </g>
+        </g>
+        <g v-for="ray in rays">
+          <g v-if="environmentIn != 0">
+            <g v-if="environmentOut != 0">
+              <line :x1="getRefractedX(Number(angle) + Number(ray))" :y1="getRefractedY(Number(angle) + Number(ray))" x2="300" y2="200" stroke="#008000" stroke-width="2" />
+            </g>
+          </g>
+        </g>
+        <g v-if="environmentIn != 0">
+          <text :x="getRefractedX(angle)-50" :y="getRefractedY(angle)" class="label">преломленный луч</text>
+        </g>
+      </svg>
+   </section>
+ </main>
+</div>
+</body>
+</html>
